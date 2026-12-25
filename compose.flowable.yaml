@@ -1,0 +1,75 @@
+services:
+  flowable-db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flowable
+      POSTGRES_USER: flowable
+      POSTGRES_PASSWORD: ${FLOWABLE_DATABASE_PASSWORD:?Configure Flowable database password}
+    volumes:
+      - flowable-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowable -d flowable"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  flowable:
+    build: ./flowable
+    image: edms-flowable:0.3.0
+    restart: unless-stopped
+    environment:
+      FLOWABLE_DATABASE_URL: jdbc:postgresql://flowable-db:5432/flowable
+      FLOWABLE_DATABASE_USER: flowable
+      FLOWABLE_DATABASE_PASSWORD: ${FLOWABLE_DATABASE_PASSWORD:?Configure Flowable database password}
+      FLOWABLE_API_USER: ${FLOWABLE_API_USER:-edms-service}
+      FLOWABLE_API_PASSWORD: ${FLOWABLE_API_PASSWORD:?Configure Flowable service password}
+    depends_on:
+      flowable-db:
+        condition: service_healthy
+  web:
+    environment:
+      WORKFLOW_BACKEND: flowable
+      FLOWABLE_BASE_URL: http://flowable:8080
+    volumes:
+      - ./certs/ad:/app/certs:ro
+      - directory-certs:/app/runtime-certs
+    depends_on:
+      flowable:
+        condition: service_started
+  workflow-worker:
+    image: edms-server:0.3.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WORKFLOW_BACKEND: flowable
+      FLOWABLE_BASE_URL: http://flowable:8080
+    command: ["python", "manage.py", "sync_workflows", "--loop"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      flowable:
+        condition: service_started
+  directory-worker:
+    image: edms-server:0.3.0
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "manage.py", "directory_worker"]
+    volumes:
+      - ./certs/ad:/app/certs:ro
+      - directory-certs:/app/runtime-certs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  mail-worker:
+    image: edms-server:0.3.0
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "manage.py", "mail_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  flowable-data:
+  directory-certs:

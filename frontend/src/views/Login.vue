@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import {ref} from 'vue'
+import {useRouter} from 'vue-router'
+import {useAuth} from '../store'
+const source=ref('ldap')
+const username=ref(''),password=ref(''),busy=ref(false),error=ref(''),router=useRouter(),auth=useAuth()
+async function submit(){if(!username.value||!password.value){error.value='请输入用户名和密码。';return}busy.value=true;error.value='';try{await auth.login(username.value,password.value,source.value);await router.push('/documents')}catch(e){error.value=(e as Error).message}finally{busy.value=false}}
+</script>
+<template><div class="login-layout"><section class="login-story"><div class="brand"><span class="brand-mark">E</span><strong>EDMS</strong></div><div class="story-copy"><div class="eyebrow">ENGINEERING DOCUMENTS</div><h1>每一次设计，<br>都有清晰的来路。</h1><p>连接文档、版本与审批。<br>把团队的设计成果，沉淀为可靠的工程资产。</p></div><div class="story-line"><span>01 / 文档归集</span><span>02 / 版本追踪</span><span>03 / 审批发布</span></div></section><section class="login-panel"><form class="login-form" @submit.prevent="submit"><div class="eyebrow">欢迎回来</div><h2>登录工作空间</h2><p class="muted">选择本地账号或企业 AD 身份登录。</p><el-alert v-if="error" :title="error" type="error" :closable="false" show-icon/><el-radio-group v-model="source" style="margin-top:20px"><el-radio-button value="local">本地账号</el-radio-button><el-radio-button value="ldap">AD / LDAP</el-radio-button></el-radio-group><label for="username">用户名</label><el-input id="username" v-model="username" autocomplete="username" size="large" placeholder="请输入用户名"/><label for="password">密码</label><el-input id="password" v-model="password" type="password" show-password autocomplete="current-password" size="large" placeholder="请输入密码"/><el-button type="primary" native-type="submit" :loading="busy" size="large" class="full-width">登录</el-button><small class="muted">如需开通账号或重置密码，请联系系统管理员。</small></form></section></div></template>

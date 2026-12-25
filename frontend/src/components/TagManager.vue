@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import {ref,onMounted} from 'vue'
+import {ElMessage,ElMessageBox} from 'element-plus'
+import {api} from '../api'
+interface Tag {id:number;name:string;created_by_name:string|null;can_manage:boolean;can_delete:boolean}
+const rows=ref<Tag[]>([]),q=ref(''),loading=ref(false),error=ref(''),show=ref(false),name=ref(''),editId=ref<number|null>(null),saving=ref(false)
+async function load(){loading.value=true;error.value='';try{rows.value=await api<Tag[]>('tags/?q='+encodeURIComponent(q.value))}catch(e){error.value=(e as Error).message}finally{loading.value=false}}
+function open(row?:Tag){name.value=row?.name||'';editId.value=row?.id??null;show.value=true}
+async function save(){if(!name.value.trim()){ElMessage.warning('请填写标签名称。');return}saving.value=true;try{await api('tags/'+(editId.value?editId.value+'/':''),{method:editId.value?'PATCH':'POST',body:JSON.stringify({name:name.value.trim()})});show.value=false;ElMessage.success('标签已保存');await load()}catch(e){ElMessage.error((e as Error).message)}finally{saving.value=false}}
+async function remove(row:Tag){try{await ElMessageBox.confirm('确认删除标签“'+row.name+'”？','删除标签',{type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'})}catch{return}try{await api('tags/'+row.id+'/',{method:'DELETE'});ElMessage.success('标签已删除');await load()}catch(e){ElMessage.error((e as Error).message)}}
+onMounted(load)
+</script>
+<template><div class="filterbar"><el-input v-model="q" clearable placeholder="搜索标签名称" @keyup.enter="load" @clear="load"/><el-button @click="load">搜索</el-button><el-button type="primary" @click="open()">新建标签</el-button></div><el-alert v-if="error" :title="error" type="error" :closable="false"/><el-table v-loading="loading" :data="rows"><el-table-column label="标签名称" prop="name"/><el-table-column label="创建人"><template #default="{row}">{{row.created_by_name||'历史标签（管理员维护）'}}</template></el-table-column><el-table-column label="操作" width="170"><template #default="{row}"><template v-if="row.can_manage"><el-button text type="primary" @click="open(row)">编辑</el-button><el-button text type="danger" :disabled="!row.can_delete" @click="remove(row)">删除</el-button></template><span v-else class="muted">仅查看</span></template></el-table-column></el-table><p class="muted">全员可查看、使用和创建标签；普通用户只管理自己创建的标签，管理员管理全部。已被文档使用的标签不能删除。</p><el-dialog v-model="show" :title="editId?'编辑标签':'新建标签'" width="min(500px,94vw)"><el-form label-position="top"><el-form-item label="标签名称 *"><el-input v-model="name" maxlength="50" @keyup.enter="save"/></el-form-item></el-form><template #footer><el-button @click="show=false">取消</el-button><el-button type="primary" :loading="saving" @click="save">保存</el-button></template></el-dialog></template>

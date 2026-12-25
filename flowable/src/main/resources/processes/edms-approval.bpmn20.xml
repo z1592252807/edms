@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="urn:edms">
+ <process id="edmsApproval" name="EDMS sequential approval" isExecutable="true">
+  <startEvent id="start"/><sequenceFlow id="toReview" sourceRef="start" targetRef="review"/>
+  <userTask id="review" name="Review document" flowable:assignee="${reviewer}">
+   <multiInstanceLoopCharacteristics isSequential="true" flowable:collection="reviewers" flowable:elementVariable="reviewer">
+    <completionCondition xsi:type="tFormalExpression"><![CDATA[${rejected || nrOfCompletedInstances == nrOfInstances}]]></completionCondition>
+   </multiInstanceLoopCharacteristics>
+  </userTask>
+  <sequenceFlow id="toEnd" sourceRef="review" targetRef="end"/><endEvent id="end"/>
+ </process>
+</definitions>

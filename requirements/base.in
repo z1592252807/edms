@@ -1,0 +1,13 @@
+Django>=5.2.13,<5.3
+djangorestframework>=3.16,<3.17
+django-environ>=0.12,<0.13
+psycopg[binary]>=3.2,<4
+django-redis>=5.4,<6
+django-storages[s3]>=1.14.6,<1.15
+gunicorn>=23,<24
+whitenoise>=6.9,<7
+pypdf>=6.0,<7
+reportlab>=4.0,<5
+Pillow>=11.0,<13
+ldap3>=2.9,<3
+cryptography>=46,<49
